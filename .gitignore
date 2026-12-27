@@ -1,0 +1,12 @@
+/web/node_modules/
+/web/dist/
+/.env
+/kuseg
+.DS_Store
+*.log
+.kube/
+kubeconfig
+*.kubeconfig
+*.key
+*.pem
+write-token

@@ -1,0 +1,14 @@
+# Optional. Only mount a trusted, self-contained kubeconfig at runtime.
+services:
+  kuseg:
+    user: "${KUSEG_UID:?Set KUSEG_UID to the file owner UID}:65532"
+    environment:
+      KUBECONFIG: /run/kuseg/config
+      KUSEG_CONTEXT: "${KUSEG_CONTEXT:-}"
+    volumes:
+      - type: bind
+        source: "${KUSEG_KUBECONFIG:-${HOME}/.kube/config}"
+        target: /run/kuseg/config
+        read_only: true
+        bind:
+          create_host_path: false

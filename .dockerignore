@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+web/node_modules
+web/dist
+kuseg
+*.log
+.kube
+**/kubeconfig
+**/*.kubeconfig
+**/*.key
+**/*.pem
+**/write-token

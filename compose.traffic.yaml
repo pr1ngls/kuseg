@@ -1,0 +1,13 @@
+# Optional for trusted local kind installations. No Docker socket in KuSeg.
+services:
+  kuseg:
+    environment:
+      KUSEG_NODE_STATS: "${KUSEG_NODE_STATS:-1}"
+      KUSEG_TRAFFIC_DIR: /run/kuseg/traffic
+    volumes:
+      - type: bind
+        source: "${HOME}/.config/kuseg/traffic"
+        target: /run/kuseg/traffic
+        read_only: true
+        bind:
+          create_host_path: false

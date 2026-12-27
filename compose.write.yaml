@@ -1,0 +1,12 @@
+# Optional. Combine with compose.cluster.yaml to allow confirmed policy changes.
+services:
+  kuseg:
+    environment:
+      KUSEG_WRITE_TOKEN_FILE: /run/kuseg/write-token
+    volumes:
+      - type: bind
+        source: "${KUSEG_WRITE_TOKEN_FILE:-${HOME}/.config/kuseg/write-token}"
+        target: /run/kuseg/write-token
+        read_only: true
+        bind:
+          create_host_path: false

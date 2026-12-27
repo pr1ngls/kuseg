@@ -1,0 +1,142 @@
+# Dedicated test namespace. No host ports, external calls or Kubernetes credentials.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kuseg-test
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: kuseg-test
+spec:
+  selector: {app: api}
+  ports:
+    - {name: http, port: 8080, targetPort: 8080, protocol: TCP}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: kuseg-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: api}
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: api
+          image: busybox:1.37.0
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              echo kuseg-ok > /www/index.html
+              exec httpd -f -p 8080 -h /www
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 5
+          volumeMounts: [{name: www, mountPath: /www}]
+          resources:
+            requests: {cpu: 5m, memory: 4Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+      volumes:
+        - name: www
+          emptyDir: {sizeLimit: 1Mi}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: kuseg-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: web
+          image: busybox:1.37.0
+          env: [{name: API_URL, value: "http://api:8080/"}]
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              while true; do
+                if [ "$(wget -q -T 3 -O - "$API_URL")" = "kuseg-ok" ]; then
+                  echo "web -> api:8080 OK"
+                else
+                  echo "web -> api:8080 FAILED"
+                fi
+                sleep 10
+              done
+          resources:
+            requests: {cpu: 5m, memory: 4Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: guest
+  namespace: kuseg-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: guest}
+  template:
+    metadata:
+      labels: {app: guest}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: guest
+          image: busybox:1.37.0
+          # Intentionally absent from env so the call is visible only in traffic.
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              while true; do
+                if [ "$(wget -q -T 3 -O - http://api:8080/)" = "kuseg-ok" ]; then
+                  echo "guest -> api:8080 OK"
+                else
+                  echo "guest -> api:8080 FAILED"
+                fi
+                sleep 10
+              done
+          resources:
+            requests: {cpu: 5m, memory: 4Mi}
+            limits: {cpu: 100m, memory: 32Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}

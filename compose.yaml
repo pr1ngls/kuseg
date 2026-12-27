@@ -1,0 +1,11 @@
+services:
+  kuseg:
+    image: kuseg:local
+    build: .
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${KUSEG_PORT:-8088}:8088"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

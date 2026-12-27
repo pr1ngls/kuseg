@@ -1,0 +1,17 @@
+# Extra route for a local kind API whose kubeconfig points to localhost.
+services:
+  kuseg:
+    environment:
+      KUSEG_CONTEXT: "${KUSEG_CONTEXT:?Set KUSEG_CONTEXT to the local kind context}"
+      KUSEG_LOOPBACK_TARGET: "${KUSEG_LOOPBACK_TARGET:?Set KUSEG_LOOPBACK_TARGET to the kind API host and port}"
+    # Bind the UI only on the private Compose network, not the kind network.
+    command: ["-addr", "kuseg-ui:8088"]
+    networks:
+      default:
+        aliases: [kuseg-ui]
+        gw_priority: 1
+      kind: {}
+networks:
+  kind:
+    external: true
+    name: "${KUSEG_KIND_NETWORK:-kind}"
